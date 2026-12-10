@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="made by youana — handmade bracelets, strung by hand in small batches."
+    />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23a3502f'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23fbf7f2'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400&family=Inter:wght@300..600&display=swap"
+      rel="stylesheet"
+    />
+    <title>made by youana — handmade bracelets</title>
+    <script>
+      // Apply the stored theme and language direction before first paint.
+      (function () {
+        try {
+          var stored = localStorage.getItem('mby.theme')
+          var mode =
+            stored === 'light' || stored === 'dark' ? stored : null
+          var dark = mode
+            ? mode === 'dark'
+            : window.matchMedia('(prefers-color-scheme: dark)').matches
+          if (dark) document.documentElement.classList.add('dark')
+          document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+
+          var language = localStorage.getItem('mby.language')
+          if (language === 'ar') {
+            document.documentElement.lang = 'ar'
+            document.documentElement.dir = 'rtl'
+          } else if (language === 'en' || language === 'nl') {
+            document.documentElement.lang = language
+          }
+        } catch (error) {
+          /* private mode: fall back to the defaults */
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
