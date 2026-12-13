@@ -97,7 +97,8 @@ export function SplashScreen() {
         onPlaying={() => setBlocked(false)}
         onEnded={close}
         onError={() => setVisible(false)}
-        className="max-h-dvh w-full max-w-6xl object-contain"
+        /* Phones get a full-screen clip; wider screens keep the whole frame. */
+        className="h-dvh w-full object-cover sm:max-w-6xl sm:object-contain"
       />
 
       {blocked ? (
