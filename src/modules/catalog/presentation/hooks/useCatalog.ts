@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { createGetBraceletUsecase } from '../../application/usecases/getBracelet'
 import { createListBeadsUsecase } from '../../application/usecases/listBeads'
+import { createListCategoriesUsecase } from '../../application/usecases/listCategories'
 import { createListBraceletsUsecase } from '../../application/usecases/listBracelets'
 import type { BraceletListQuery } from '../../domain/repositories/CatalogRepository'
 import { useCatalogRepository } from './useCatalogRepository'
@@ -37,6 +38,19 @@ export function useBeads() {
 
   return useQuery({
     queryKey: ['catalog', 'beads'],
+    queryFn: () => usecase.execute(),
+  })
+}
+
+export function useCategories() {
+  const repository = useCatalogRepository()
+  const usecase = useMemo(
+    () => createListCategoriesUsecase(repository),
+    [repository],
+  )
+
+  return useQuery({
+    queryKey: ['catalog', 'categories'],
     queryFn: () => usecase.execute(),
   })
 }

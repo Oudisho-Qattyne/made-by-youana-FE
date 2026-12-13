@@ -30,7 +30,7 @@ const nameField = (t: Translate) =>
 export function createBeadFormSchema(t: Translate) {
   return z.object({
     name: nameField(t),
-    beadType: z.enum(['round', 'faceted', 'oval', 'cube', 'star', 'heart']),
+    categoryIds: z.array(z.number().int().positive()),
     colorHex: z
       .string()
       .trim()
@@ -44,6 +44,25 @@ export function createBeadFormSchema(t: Translate) {
     isActive: z.boolean(),
   })
 }
+
+export function createCategoryFormSchema(t: Translate) {
+  return z.object({
+    nameEn: z
+      .string()
+      .trim()
+      .min(1, t('admin.category.errors.nameEn'))
+      .max(80, t('admin.errors.nameMax')),
+    nameAr: z.string().trim().max(80, t('admin.errors.nameMax')),
+    nameNl: z.string().trim().max(80, t('admin.errors.nameMax')),
+    position: z.coerce.number().int().min(0).max(999),
+    isActive: z.boolean(),
+    imageFile: z.instanceof(File).nullable(),
+  })
+}
+
+export type CategoryFormValues = z.infer<
+  ReturnType<typeof createCategoryFormSchema>
+>
 
 export function createBraceletFormSchema(t: Translate) {
   return z.object({

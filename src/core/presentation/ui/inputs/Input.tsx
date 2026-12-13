@@ -16,6 +16,7 @@ export type InputType =
   | 'select'
   | 'toggle'
   | 'file'
+  | 'color'
 
 export interface SelectOption {
   value: string | number
@@ -163,6 +164,39 @@ export function Input({
           />
         </span>
       </label>
+    )
+  }
+
+  if (type === 'color') {
+    const hex =
+      typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value)
+        ? value
+        : '#c96a81'
+    return (
+      <div className={cn('flex items-center gap-3', className)}>
+        <label
+          className="relative size-11 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-border shadow-sm"
+          style={{ backgroundColor: hex }}
+        >
+          <input
+            id={id}
+            name={name}
+            type="color"
+            value={hex}
+            disabled={disabled}
+            onBlur={onBlur}
+            onChange={(event) => onChange?.(event.target.value)}
+            className="absolute inset-0 size-full cursor-pointer opacity-0"
+            {...aria}
+          />
+        </label>
+        <span
+          aria-hidden
+          className="rounded-full border border-border bg-surface-muted px-3 py-1 font-mono text-xs uppercase tracking-wide text-foreground"
+        >
+          {hex}
+        </span>
+      </div>
     )
   }
 

@@ -6,7 +6,6 @@ import type { TranslationKey } from '@core/infrastructure/i18n'
 import { EmptyState } from '@core/presentation/ui/state/EmptyState'
 import { ErrorState } from '@core/presentation/ui/state/ErrorState'
 
-import { BraceletArtwork } from '../components/BraceletArtwork'
 import { BraceletGrid } from '../components/BraceletGrid'
 import { useBeads, useBracelets } from '../hooks/useCatalog'
 
@@ -32,8 +31,6 @@ export function HomePage() {
   const { t } = useLanguage()
   const featured = useBracelets({ featured: true, ordering: 'ordering' })
   const beads = useBeads()
-
-  const heroColors = (beads.data ?? []).slice(0, 6).map((bead) => bead.colorHex)
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 lg:py-20">
@@ -76,8 +73,14 @@ export function HomePage() {
           </p>
         </div>
 
-        <div className="mx-auto w-full max-w-sm">
-          <BraceletArtwork colors={heroColors} />
+        <div className="mx-auto w-full max-w-md">
+          <img
+            src="/hero-made-by-youana.webp"
+            alt={t('home.hero.imageAlt')}
+            width={1024}
+            height={1024}
+            className="w-full rounded-[var(--radius-card)] object-cover shadow-sm"
+          />
         </div>
       </section>
 

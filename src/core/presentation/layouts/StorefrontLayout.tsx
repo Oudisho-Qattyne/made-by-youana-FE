@@ -1,6 +1,17 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { LogOut, Mail, MessageCircle, Monitor, Moon, Phone, ShoppingBag, Sun } from 'lucide-react'
-import { Link, Outlet } from 'react-router-dom'
+import {
+  LogOut,
+  Mail,
+  Menu,
+  MessageCircle,
+  Monitor,
+  Moon,
+  Phone,
+  ShoppingBag,
+  Sun,
+  X,
+} from 'lucide-react'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 
 import { cartCountStore } from '../../infrastructure/cart-count'
 
@@ -15,9 +26,10 @@ import { Spinner } from '../ui/state/Spinner'
 const NAV_LINKS: { to: string; key: TranslationKey }[] = [
   { to: '/shop', key: 'nav.shop' },
   { to: '/beads', key: 'nav.beads' },
+  { to: '/designer', key: 'nav.designer' },
+  { to: '/feed', key: 'nav.feed' },
+  { to: '/chat', key: 'nav.chat' },
 ]
-
-const NAV_SOON: TranslationKey[] = ['nav.designer', 'nav.feed']
 
 const THEME_ICON = {
   light: Sun,
@@ -31,7 +43,9 @@ export function StorefrontLayout() {
   const { status, user, logout } = useAuth()
   const { settings } = useSite()
   const toast = useToast()
+  const location = useLocation()
   const [announcementHidden, setAnnouncementHidden] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const ThemeIcon = THEME_ICON[theme]
   const cartCount = useSyncExternalStore(
     cartCountStore.subscribe,
@@ -39,10 +53,30 @@ export function StorefrontLayout() {
   )
 
   const handleSignOut = () => {
+    setMenuOpen(false)
     logout()
     toast.success(t('auth.toast.signedOut'))
     // No manual redirect: a guarded page sends you to /login by itself.
   }
+
+  // The drawer closes every time the route changes.
+  useEffect(() => {
+    setMenuOpen(false)
+  }, [location.pathname])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [menuOpen])
 
   // A dismissal sticks to the current announcement text only.
   useEffect(() => {
@@ -82,6 +116,29 @@ export function StorefrontLayout() {
     </span>
   )
 
+  const languageSelect = (id: string, className?: string) => (
+    <>
+      <label className="sr-only" htmlFor={id}>
+        {t('language.label')}
+      </label>
+      <select
+        id={id}
+        value={language}
+        onChange={(event) => setLanguage(event.target.value as Language)}
+        className={
+          className ??
+          'h-9 cursor-pointer rounded-full border border-border bg-surface px-3 text-xs font-medium text-foreground outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15'
+        }
+      >
+        {languages.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </>
+  )
+
   return (
     <div className="flex min-h-dvh flex-col">
       {settings.announcement && !announcementHidden ? (
@@ -117,7 +174,7 @@ export function StorefrontLayout() {
           </Link>
 
           <nav
-            aria-label={t('nav.shop')}
+            aria-label={t('nav.menu.title')}
             className="hidden items-center gap-6 text-sm text-muted-foreground lg:flex"
           >
             {NAV_LINKS.map((item) => (
@@ -128,14 +185,6 @@ export function StorefrontLayout() {
               >
                 {t(item.key)}
               </Link>
-            ))}
-            {NAV_SOON.map((item) => (
-              <span key={item} className="inline-flex items-center gap-1.5">
-                {t(item)}
-                <span className="rounded-full border border-border bg-surface-muted px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-muted-foreground">
-                  {t('nav.soon')}
-                </span>
-              </span>
             ))}
             {user?.role === 'admin' ? (
               <Link
@@ -148,21 +197,9 @@ export function StorefrontLayout() {
           </nav>
 
           <div className="flex items-center gap-1 sm:gap-1.5">
-            <label className="sr-only" htmlFor="language-select">
-              {t('language.label')}
-            </label>
-            <select
-              id="language-select"
-              value={language}
-              onChange={(event) => setLanguage(event.target.value as Language)}
-              className="h-9 max-w-20 cursor-pointer rounded-full border border-border bg-surface px-2 text-xs font-medium text-foreground outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 sm:max-w-none sm:px-3"
-            >
-              {languages.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+            <span className="hidden sm:block">
+              {languageSelect('language-select')}
+            </span>
 
             <button
               type="button"
@@ -191,54 +228,198 @@ export function StorefrontLayout() {
               ) : null}
             </Link>
 
-            {status === 'loading' ? (
-              <span className="grid size-9 place-items-center text-muted-foreground">
-                <Spinner size="sm" />
-              </span>
-            ) : status === 'authenticated' && user ? (
-              <div className="flex items-center gap-1">
-                <Link
-                  to="/orders"
-                  className="hidden rounded-full px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:text-foreground sm:block"
-                >
-                  {t('nav.orders')}
-                </Link>
-                <Link
-                  to="/account"
-                  title={user.email}
-                  className="hidden max-w-32 truncate rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-primary/40 hover:text-primary sm:block"
-                >
-                  {user.displayName || user.email}
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  aria-label={t('nav.signOut')}
-                  title={t('nav.signOut')}
-                  className="grid size-9 place-items-center rounded-full border border-border bg-surface text-muted-foreground transition hover:text-foreground"
-                >
-                  <LogOut aria-hidden className="size-4" />
-                </button>
-              </div>
-            ) : (
-              <div className="flex items-center gap-1.5">
-                <Link
-                  to="/login"
-                  className="rounded-full px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:text-foreground"
-                >
-                  {t('nav.signIn')}
-                </Link>
-                <Link
-                  to="/register"
-                  className="hidden rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90 sm:block"
-                >
-                  {t('nav.register')}
-                </Link>
-              </div>
-            )}
+            <div className="hidden items-center gap-1 lg:flex">
+              {status === 'loading' ? (
+                <span className="grid size-9 place-items-center text-muted-foreground">
+                  <Spinner size="sm" />
+                </span>
+              ) : status === 'authenticated' && user ? (
+                <>
+                  <Link
+                    to="/orders"
+                    className="rounded-full px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:text-foreground"
+                  >
+                    {t('nav.orders')}
+                  </Link>
+                  <Link
+                    to="/account"
+                    title={user.email}
+                    className="max-w-32 truncate rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-primary/40 hover:text-primary"
+                  >
+                    {user.displayName || user.email}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    aria-label={t('nav.signOut')}
+                    title={t('nav.signOut')}
+                    className="grid size-9 place-items-center rounded-full border border-border bg-surface text-muted-foreground transition hover:text-foreground"
+                  >
+                    <LogOut aria-hidden className="size-4" />
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    to="/login"
+                    className="rounded-full px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:text-foreground"
+                  >
+                    {t('nav.signIn')}
+                  </Link>
+                  <Link
+                    to="/register"
+                    className="rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90"
+                  >
+                    {t('nav.register')}
+                  </Link>
+                </>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              aria-label={t('nav.menu.open')}
+              aria-expanded={menuOpen}
+              aria-controls="storefront-drawer"
+              className="grid size-9 place-items-center rounded-full border border-border bg-surface text-muted-foreground transition hover:text-foreground lg:hidden"
+            >
+              <Menu aria-hidden className="size-4" />
+            </button>
           </div>
         </div>
       </header>
+
+      {menuOpen ? (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button
+            type="button"
+            aria-label={t('nav.menu.close')}
+            onClick={() => setMenuOpen(false)}
+            className="absolute inset-0 animate-fade bg-foreground/40 backdrop-blur-[2px]"
+          />
+          <div
+            id="storefront-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('nav.menu.title')}
+            className="absolute inset-y-0 start-0 flex w-80 max-w-[86vw] animate-fade flex-col border-e border-border bg-surface shadow-xl"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+              <span className="flex min-w-0 items-center gap-2.5">
+                {logoTile}
+                <span className="truncate font-display text-base text-foreground">
+                  {settings.shopName}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setMenuOpen(false)}
+                aria-label={t('nav.menu.close')}
+                className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-surface-muted hover:text-foreground"
+              >
+                <X aria-hidden className="size-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-3 py-4">
+              <nav
+                aria-label={t('nav.menu.title')}
+                className="flex flex-col gap-1"
+              >
+                {NAV_LINKS.map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className="rounded-xl px-3 py-2.5 text-sm font-medium text-foreground transition hover:bg-surface-muted"
+                  >
+                    {t(item.key)}
+                  </Link>
+                ))}
+                {user?.role === 'admin' ? (
+                  <Link
+                    to="/admin"
+                    className="rounded-xl bg-primary-soft px-3 py-2.5 text-sm font-medium text-primary transition hover:bg-primary/15"
+                  >
+                    {t('nav.admin')}
+                  </Link>
+                ) : null}
+              </nav>
+
+              <div className="my-4 border-t border-border" />
+
+              {status === 'loading' ? (
+                <p className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground">
+                  <Spinner size="sm" />
+                  {t('common.loading')}
+                </p>
+              ) : status === 'authenticated' && user ? (
+                <div className="flex flex-col gap-1">
+                  <p className="truncate px-3 pb-1 text-xs text-muted-foreground">
+                    {user.displayName || user.email}
+                  </p>
+                  <Link
+                    to="/account"
+                    className="rounded-xl px-3 py-2.5 text-sm font-medium text-foreground transition hover:bg-surface-muted"
+                  >
+                    {t('nav.account')}
+                  </Link>
+                  <Link
+                    to="/orders"
+                    className="rounded-xl px-3 py-2.5 text-sm font-medium text-foreground transition hover:bg-surface-muted"
+                  >
+                    {t('nav.orders')}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-start text-sm font-medium text-foreground transition hover:bg-surface-muted"
+                  >
+                    <LogOut aria-hidden className="size-4" />
+                    {t('nav.signOut')}
+                  </button>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-1">
+                  <Link
+                    to="/login"
+                    className="rounded-xl px-3 py-2.5 text-sm font-medium text-foreground transition hover:bg-surface-muted"
+                  >
+                    {t('nav.signIn')}
+                  </Link>
+                  <Link
+                    to="/register"
+                    className="mt-1 rounded-full bg-primary px-3 py-2 text-center text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90"
+                  >
+                    {t('nav.register')}
+                  </Link>
+                </div>
+              )}
+
+              <div className="my-4 border-t border-border" />
+
+              <div className="flex items-center justify-between gap-2 px-3 py-1.5">
+                <span className="text-sm text-muted-foreground">
+                  {t('language.label')}
+                </span>
+                {languageSelect('language-select-drawer')}
+              </div>
+
+              <button
+                type="button"
+                onClick={cycleTheme}
+                className="mt-1 flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm text-muted-foreground transition hover:bg-surface-muted"
+              >
+                <span>{t('theme.label')}</span>
+                <span className="inline-flex items-center gap-1.5 text-foreground">
+                  <ThemeIcon aria-hidden className="size-4" />
+                  {t(`theme.${theme}` as TranslationKey)}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <main className="flex-1">
         <Outlet />

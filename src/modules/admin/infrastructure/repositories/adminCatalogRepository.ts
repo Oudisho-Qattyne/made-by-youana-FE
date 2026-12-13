@@ -1,11 +1,12 @@
 import type { ApiClient } from '@core/infrastructure/api'
 
 import type {
+  AdminCategory,
+  AdminCategoryInput,
   AdminBead,
   AdminBeadInput,
   AdminBracelet,
   AdminBraceletInput,
-  AdminBeadType,
   AdminBraceletSummary,
   AdminCompositionEntry,
   AdminListQuery,
@@ -13,10 +14,21 @@ import type {
 } from '../../domain/entities/adminCatalog'
 import type { AdminCatalogRepository } from '../../domain/repositories/AdminCatalogRepository'
 
+interface ApiCategory {
+  id: number
+  slug: string
+  image: string | null
+  position: number
+  names: Record<'en' | 'ar' | 'nl', string>
+  name: string
+  is_active: boolean
+  beads_count: number
+}
+
 interface ApiBead {
   id: number
   name: string
-  bead_type: AdminBeadType
+  categories: ApiCategory[]
   color_hex: string
   size_mm: string
   price: string
@@ -49,11 +61,24 @@ interface ApiBraceletDetail extends ApiBraceletSummary {
   }[]
 }
 
+function mapCategory(api: ApiCategory): AdminCategory {
+  return {
+    id: api.id,
+    slug: api.slug,
+    image: api.image,
+    position: api.position,
+    names: api.names,
+    name: api.name,
+    isActive: api.is_active ?? true,
+    beadsCount: api.beads_count ?? 0,
+  }
+}
+
 function mapBead(api: ApiBead): AdminBead {
   return {
     id: api.id,
     name: api.name,
-    beadType: api.bead_type,
+    categories: (api.categories ?? []).map(mapCategory),
     colorHex: api.color_hex,
     sizeMm: Number.parseFloat(api.size_mm),
     price: Number.parseFloat(api.price),
@@ -103,7 +128,8 @@ function mapDetail(api: ApiBraceletDetail): AdminBracelet {
 
 function appendBead(form: FormData, input: AdminBeadInput) {
   form.append('name', input.name)
-  form.append('bead_type', input.beadType)
+  // A JSON string survives multipart and also clears the list when empty.
+  form.append('category_ids', JSON.stringify(input.categoryIds))
   form.append('color_hex', input.colorHex)
   form.append('size_mm', String(input.sizeMm))
   form.append('price', input.price)
@@ -174,6 +200,23 @@ export function createAdminCatalogRepository(
       await api.delete(`/catalog/admin/beads/${id}/`)
     },
 
+    async previewBeadImage(file) {
+      const form = new FormData()
+      form.append('image', file)
+      const response = await api.post<{
+        image: string
+        content_type: string
+      }>('/catalog/admin/beads/image-preview/', form)
+      const binary = atob(response.image)
+      const bytes = new Uint8Array(binary.length)
+      for (let index = 0; index < binary.length; index += 1) {
+        bytes[index] = binary.charCodeAt(index)
+      }
+      return new Blob([bytes], {
+        type: response.content_type || 'image/png',
+      })
+    },
+
     async listBracelets(query: AdminListQuery) {
       const response = await api.get<{
         count: number
@@ -219,5 +262,51 @@ export function createAdminCatalogRepository(
     async deleteBracelet(id) {
       await api.delete(`/catalog/admin/bracelets/${id}/`)
     },
+
+    async listCategories(query = {}) {
+      const response = await api.get<{
+        count: number
+        results: ApiCategory[]
+      }>('/catalog/admin/categories/', {
+        query: {
+          search: query.search?.trim() || undefined,
+          page: query.page,
+          page_size: query.pageSize ?? 100,
+        },
+      })
+      return {
+        count: response.count,
+        results: response.results.map(mapCategory),
+      } satisfies Paginated<AdminCategory>
+    },
+
+    async createCategory(input: AdminCategoryInput) {
+      const form = categoryForm(input)
+      return mapCategory(
+        await api.post<ApiCategory>('/catalog/admin/categories/', form),
+      )
+    },
+
+    async updateCategory(id, input) {
+      const form = categoryForm(input)
+      return mapCategory(
+        await api.patch<ApiCategory>(`/catalog/admin/categories/${id}/`, form),
+      )
+    },
+
+    async deleteCategory(id) {
+      await api.delete(`/catalog/admin/categories/${id}/`)
+    },
   }
+}
+
+function categoryForm(input: AdminCategoryInput): FormData {
+  const form = new FormData()
+  form.append('name_en', input.nameEn)
+  form.append('name_ar', input.nameAr)
+  form.append('name_nl', input.nameNl)
+  form.append('position', String(input.position))
+  form.append('is_active', input.isActive ? 'true' : 'false')
+  if (input.imageFile) form.append('image', input.imageFile)
+  return form
 }

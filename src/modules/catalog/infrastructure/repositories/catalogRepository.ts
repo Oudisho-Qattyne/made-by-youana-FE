@@ -1,6 +1,6 @@
 import type { ApiClient } from '@core/infrastructure/api'
 
-import type { Bead, BeadType } from '../../domain/entities/bead'
+import type { Bead, Category, CategoryLanguage } from '../../domain/entities/bead'
 import type {
   Bracelet,
   BraceletImage,
@@ -13,10 +13,20 @@ import type {
   Paginated,
 } from '../../domain/repositories/CatalogRepository'
 
+interface ApiCategory {
+  id: number
+  slug: string
+  image: string | null
+  position: number
+  names: Record<CategoryLanguage, string>
+  name: string
+  beads_count?: number
+}
+
 interface ApiBead {
   id: number
   name: string
-  bead_type: BeadType
+  categories: ApiCategory[]
   color_hex: string
   size_mm: string
   price: string
@@ -59,11 +69,23 @@ interface ApiBraceletDetail extends ApiBraceletSummary {
   created_at: string
 }
 
+export function mapCategory(api: ApiCategory): Category {
+  return {
+    id: api.id,
+    slug: api.slug,
+    image: api.image,
+    position: api.position,
+    names: api.names,
+    name: api.name,
+    beadsCount: api.beads_count,
+  }
+}
+
 export function mapBead(api: ApiBead): Bead {
   return {
     id: api.id,
     name: api.name,
-    beadType: api.bead_type,
+    categories: (api.categories ?? []).map(mapCategory),
     colorHex: api.color_hex,
     sizeMm: Number.parseFloat(api.size_mm),
     price: Number.parseFloat(api.price),
@@ -149,6 +171,11 @@ export function createCatalogRepository(api: ApiClient): CatalogRepository {
         results: ApiBead[]
       }>('/catalog/beads/', { query: { page_size: 100 } })
       return response.results.map(mapBead)
+    },
+
+    async categories() {
+      const response = await api.get<ApiCategory[]>('/catalog/categories/')
+      return response.map(mapCategory)
     },
   }
 }

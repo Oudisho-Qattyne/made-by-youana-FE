@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Controller } from 'react-hook-form'
+import type { UseFormReturn } from 'react-hook-form'
 
 import { isApiError } from '@core/infrastructure/api'
 import { useLanguage } from '@core/infrastructure/i18n'
@@ -7,13 +9,97 @@ import { Dialog } from '@core/presentation/ui/feedback/Dialog'
 import { useToast } from '@core/presentation/ui/feedback/Toast'
 import { GenericForm } from '@core/presentation/ui/forms/GenericForm'
 import type { FieldConfig } from '@core/presentation/ui/forms/GenericForm'
+import { applyServerErrors } from '@core/presentation/ui/forms/serverErrors'
 
-import type { AdminBead, AdminBeadType } from '../../domain/entities/adminCatalog'
-import { useCreateBead, useUpdateBead } from '../hooks/useAdminCatalog'
+import type {
+  AdminBead,
+  AdminCategory,
+} from '../../domain/entities/adminCatalog'
+import {
+  useAdminCategories,
+  useCreateBead,
+  usePreviewBeadImage,
+  useUpdateBead,
+} from '../hooks/useAdminCatalog'
 import { createBeadFormSchema } from '../schemas/adminSchemas'
 import type { BeadFormValues } from '../schemas/adminSchemas'
 
-const TYPES: AdminBeadType[] = ['round', 'faceted', 'oval', 'cube', 'star', 'heart']
+function CategoryPicker({
+  methods,
+  categories,
+}: {
+  methods: UseFormReturn<BeadFormValues>
+  categories: AdminCategory[]
+}) {
+  const { t, language } = useLanguage()
+  return (
+    <div className="mb-4 w-full">
+      <span className="mb-1.5 block text-sm font-medium text-foreground">
+        {t('admin.fields.categories')}
+      </span>
+      <Controller
+        control={methods.control}
+        name="categoryIds"
+        render={({ field }) => {
+          const chosen = field.value ?? []
+          return (
+            <>
+              {categories.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  {t('admin.fields.categoriesEmpty')}
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {categories.map((category) => {
+                    const active = chosen.includes(category.id)
+                    return (
+                      <label
+                        key={category.id}
+                        className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                          active
+                            ? 'border-primary bg-primary text-primary-foreground'
+                            : 'border-border bg-surface text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          className="sr-only"
+                          checked={active}
+                          onChange={() =>
+                            field.onChange(
+                              active
+                                ? chosen.filter((id) => id !== category.id)
+                                : [...chosen, category.id],
+                            )
+                          }
+                        />
+                        {category.names[language] || category.name}
+                      </label>
+                    )
+                  })}
+                </div>
+              )}
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                {t('admin.fields.categoriesHint')}
+              </p>
+            </>
+          )
+        }}
+      />
+    </div>
+  )
+}
+
+/** Bead form fields, so a server error lands under its own input. */
+const BEAD_FIELDS = [
+  'name',
+  'categoryIds',
+  'colorHex',
+  'sizeMm',
+  'price',
+  'stock',
+  'isActive',
+] as const satisfies readonly (keyof BeadFormValues)[]
 
 export function BeadFormDialog({
   open,
@@ -28,26 +114,57 @@ export function BeadFormDialog({
   const toast = useToast()
   const createBead = useCreateBead()
   const updateBead = useUpdateBead()
+  const categories = useAdminCategories()
+  const previewImage = usePreviewBeadImage()
   const [imageFile, setImageFile] = useState<File | null>(null)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [imageError, setImageError] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
+  const formMethods = useRef<UseFormReturn<BeadFormValues> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl)
+    }
+  }, [previewUrl])
+
+  const pickImage = async (file: File | null) => {
+    setImageError(null)
+    if (!file) return
+    setImageFile(null)
+    setPreviewUrl(null)
+    try {
+      const cut = await previewImage.mutateAsync(file)
+      const png = new File([cut], 'bead-cut.png', { type: 'image/png' })
+      setImageFile(png)
+      setPreviewUrl(URL.createObjectURL(png))
+    } catch (error) {
+      setImageError(
+        isApiError(error) && error.isValidationError && error.message
+          ? error.message
+          : t('admin.image.failed'),
+      )
+    }
+  }
 
   const schema = useMemo(() => createBeadFormSchema(t), [t])
   const fields = useMemo<FieldConfig<BeadFormValues>[]>(
     () => [
       { name: 'name', label: t('admin.fields.name'), required: true },
       {
-        name: 'beadType',
-        label: t('admin.fields.beadType'),
-        type: 'select',
-        options: TYPES.map((type) => ({
-          value: type,
-          label: t(`catalog.type.${type}`),
-        })),
+        name: 'categoryIds',
+        label: t('admin.fields.categories'),
+        render: (methods) => (
+          <CategoryPicker
+            methods={methods}
+            categories={categories.data?.results ?? []}
+          />
+        ),
       },
       {
         name: 'colorHex',
         label: t('admin.fields.color'),
-        placeholder: '#a3502f',
+        type: 'color',
         hint: t('admin.fields.colorHint'),
       },
       { name: 'sizeMm', label: t('admin.fields.size'), type: 'number', step: 0.1, min: 0.1 },
@@ -55,13 +172,13 @@ export function BeadFormDialog({
       { name: 'stock', label: t('admin.fields.stock'), type: 'number', step: 1, min: 0 },
       { name: 'isActive', label: t('admin.fields.active'), type: 'toggle' },
     ],
-    [t],
+    [t, categories.data?.results],
   )
 
   const defaults: BeadFormValues = bead
     ? {
         name: bead.name,
-        beadType: bead.beadType,
+        categoryIds: bead.categories.map((category) => category.id),
         colorHex: bead.colorHex,
         sizeMm: bead.sizeMm,
         price: bead.price,
@@ -70,8 +187,8 @@ export function BeadFormDialog({
       }
     : {
         name: '',
-        beadType: 'round',
-        colorHex: '#a3502f',
+        categoryIds: [],
+        colorHex: '#c96a81',
         sizeMm: 8,
         price: 1,
         stock: 0,
@@ -82,7 +199,7 @@ export function BeadFormDialog({
     setFormError(null)
     const input = {
       name: values.name.trim(),
-      beadType: values.beadType,
+      categoryIds: values.categoryIds,
       colorHex: values.colorHex.trim(),
       sizeMm: values.sizeMm,
       price: values.price.toFixed(2),
@@ -101,13 +218,20 @@ export function BeadFormDialog({
       }
       onClose()
     } catch (error) {
-      setFormError(
-        isApiError(error) && error.isValidationError
-          ? (Object.values(error.fieldErrors)[0]?.[0] ?? t('admin.errors.generic'))
-          : isApiError(error) && error.isForbidden
-            ? t('admin.errors.forbidden')
+      const perField = formMethods.current
+        ? applyServerErrors(formMethods.current, error, BEAD_FIELDS)
+        : false
+      if (perField) {
+        setFormError(null)
+      } else if (isApiError(error) && error.isForbidden) {
+        setFormError(t('admin.errors.forbidden'))
+      } else {
+        setFormError(
+          isApiError(error) && error.isValidationError
+            ? (Object.values(error.fieldErrors)[0]?.[0] ?? t('admin.errors.generic'))
             : t('admin.errors.generic'),
-      )
+        )
+      }
     }
   }
 
@@ -133,32 +257,87 @@ export function BeadFormDialog({
         fields={fields}
         defaultValues={defaults}
         onSubmit={submit}
+        onReady={(methods) => {
+          formMethods.current = methods
+        }}
         submitLabel={bead ? t('common.save') : t('admin.beadForm.createAction')}
         cancelLabel={t('common.cancel')}
         onCancel={onClose}
       >
         <div className="rounded-2xl border border-border bg-surface-muted/40 p-4">
-          <label className="text-sm font-medium text-foreground" htmlFor="bead-image">
+          <p className="text-sm font-medium text-foreground">
             {t('admin.fields.image')}
-          </label>
+          </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {t('admin.fields.imageHint')}
           </p>
-          <input
-            id="bead-image"
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            onChange={(event) => setImageFile(event.target.files?.[0] ?? null)}
-            className="mt-2 block w-full text-xs text-muted-foreground file:me-3 file:rounded-full file:border-0 file:bg-surface file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-foreground"
-          />
-          {imageFile ? (
-            <p className="mt-2 text-xs text-muted-foreground">{imageFile.name}</p>
+          <p className="mt-2 rounded-xl border border-primary/25 bg-primary/5 px-3 py-2 text-xs text-foreground">
+            {t('admin.image.whiteTip')}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <label className="cursor-pointer rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground hover:border-primary">
+              {t('admin.image.upload')}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                onChange={(event) => {
+                  const file = event.target.files?.[0] ?? null
+                  event.target.value = ''
+                  void pickImage(file)
+                }}
+              />
+            </label>
+            <label className="cursor-pointer rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground hover:border-primary">
+              {t('admin.image.camera')}
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="sr-only"
+                onChange={(event) => {
+                  const file = event.target.files?.[0] ?? null
+                  event.target.value = ''
+                  void pickImage(file)
+                }}
+              />
+            </label>
+          </div>
+          {previewImage.isPending ? (
+            <p className="mt-3 text-xs text-muted-foreground">
+              {t('admin.image.cutting')}
+            </p>
+          ) : null}
+          {imageError ? (
+            <p role="alert" className="mt-3 text-xs text-danger">
+              {imageError}{' '}
+              {bead?.image ? t('admin.image.keepOld') : null}
+            </p>
+          ) : null}
+          {previewUrl ? (
+            <figure className="mt-3">
+              <div className="flex size-28 items-center justify-center rounded-xl border border-border bg-white">
+                <img
+                  src={previewUrl}
+                  alt=""
+                  className="max-h-24 max-w-24 object-contain"
+                />
+              </div>
+              <figcaption className="mt-1.5 text-xs text-muted-foreground">
+                {t('admin.image.cutDone')}
+              </figcaption>
+            </figure>
           ) : bead?.image ? (
-            <img
-              src={bead.image}
-              alt=""
-              className="mt-2 size-16 rounded-full border border-border object-cover"
-            />
+            <figure className="mt-3">
+              <img
+                src={bead.image}
+                alt=""
+                className="size-20 rounded-xl border border-border bg-white object-contain"
+              />
+              <figcaption className="mt-1.5 text-xs text-muted-foreground">
+                {t('admin.image.current')}
+              </figcaption>
+            </figure>
           ) : null}
         </div>
       </GenericForm>

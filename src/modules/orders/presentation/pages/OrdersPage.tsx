@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Package } from 'lucide-react'
 
-import { formatDate } from '@core/domain/date'
+import { formatDate, formatDateTime } from '@core/domain/date'
 import { formatMoney } from '@core/domain/money'
 import { useLanguage } from '@core/infrastructure/i18n'
 import { EmptyState } from '@core/presentation/ui/state/EmptyState'
@@ -82,6 +82,14 @@ export function OrdersPage() {
                       {formatMoney(order.total, { language })}
                     </span>
                   </div>
+                  <p className="mt-2 border-t border-border/60 pt-2 text-xs text-muted-foreground">
+                    {order.deliveryFrom && order.deliveryTo
+                      ? t('orders.deliveryRange', {
+                          from: formatDateTime(order.deliveryFrom, language),
+                          to: formatDateTime(order.deliveryTo, language),
+                        })
+                      : t('orders.deliveryPending')}
+                  </p>
                 </Link>
               </li>
             ))}

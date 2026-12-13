@@ -1,4 +1,4 @@
-import type { Bead } from '../entities/bead'
+import type { Bead, Category } from '../entities/bead'
 import type { Bracelet, BraceletSummary } from '../entities/bracelet'
 
 export interface BraceletListQuery {
@@ -18,4 +18,5 @@ export interface CatalogRepository {
   bracelets(query: BraceletListQuery): Promise<Paginated<BraceletSummary>>
   bracelet(slug: string): Promise<Bracelet>
   beads(): Promise<Bead[]>
+  categories(): Promise<Category[]>
 }

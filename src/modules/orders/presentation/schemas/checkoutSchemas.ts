@@ -19,6 +19,8 @@ export function createAddressSchema(t: Translate) {
     street: z.string().trim().min(1, t('checkout.errors.street')).max(200),
     city: z.string().trim().min(1, t('checkout.errors.city')).max(120),
     postalCode: z.string().trim().min(1, t('checkout.errors.postalCode')).max(24),
+    latitude: z.number().min(-90).max(90).nullable(),
+    longitude: z.number().min(-180).max(180).nullable(),
     notes: z.string().trim().max(300, t('checkout.errors.notesMax')),
     isDefault: z.boolean(),
   })

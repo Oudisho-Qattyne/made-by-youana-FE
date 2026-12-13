@@ -12,8 +12,16 @@ export interface AdminSiteSettings {
   defaultLocale: AdminSiteLocale
   deliveryFee: number
   currency: string
+  designerBasePrice: number
+  designerMinBeads: number
+  designerMaxBeads: number
   announcement: string
   isMaintenance: boolean
+  compressMedia: boolean
+  imageMaxWidth: number
+  imageQuality: number
+  videoMaxHeight: number
+  videoBitrateKbps: number
 }
 
 export interface AdminSiteInput {
@@ -26,8 +34,16 @@ export interface AdminSiteInput {
   defaultLocale: AdminSiteLocale
   deliveryFee: string
   currency: string
+  designerBasePrice: string
+  designerMinBeads: number
+  designerMaxBeads: number
   announcement: string
   isMaintenance: boolean
+  compressMedia: boolean
+  imageMaxWidth: number
+  imageQuality: number
+  videoMaxHeight: number
+  videoBitrateKbps: number
   logoFile: File | null
   splashFile: File | null
 }

@@ -7,6 +7,7 @@ import { createAdminCatalogRepository } from '../../infrastructure/repositories/
 import type {
   AdminBeadInput,
   AdminBraceletInput,
+  AdminCategoryInput,
   AdminListQuery,
 } from '../../domain/entities/adminCatalog'
 
@@ -19,6 +20,8 @@ function useInvalidateCatalog() {
   return () => {
     void queryClient.invalidateQueries({ queryKey: ['admin'] })
     void queryClient.invalidateQueries({ queryKey: ['catalog'] })
+    // The designer sidebar reads its own list; a new bead must appear there.
+    void queryClient.invalidateQueries({ queryKey: ['designer'] })
   }
 }
 
@@ -73,6 +76,51 @@ export function useDeleteBead() {
   const invalidate = useInvalidateCatalog()
   return useMutation({
     mutationFn: (id: number) => repository.deleteBead(id),
+    onSuccess: invalidate,
+  })
+}
+
+/** Sends a photo to the server and gets the bead cut-out back as a PNG. */
+export function usePreviewBeadImage() {
+  const repository = useAdminCatalogRepository()
+  return useMutation({
+    mutationFn: (file: File) => repository.previewBeadImage(file),
+  })
+}
+
+export function useAdminCategories(query: AdminListQuery = {}, enabled = true) {
+  const repository = useAdminCatalogRepository()
+  return useQuery({
+    queryKey: ['admin', 'categories', query],
+    queryFn: () => repository.listCategories(query),
+    enabled,
+  })
+}
+
+export function useCreateCategory() {
+  const repository = useAdminCatalogRepository()
+  const invalidate = useInvalidateCatalog()
+  return useMutation({
+    mutationFn: (input: AdminCategoryInput) => repository.createCategory(input),
+    onSuccess: invalidate,
+  })
+}
+
+export function useUpdateCategory() {
+  const repository = useAdminCatalogRepository()
+  const invalidate = useInvalidateCatalog()
+  return useMutation({
+    mutationFn: ({ id, input }: { id: number; input: AdminCategoryInput }) =>
+      repository.updateCategory(id, input),
+    onSuccess: invalidate,
+  })
+}
+
+export function useDeleteCategory() {
+  const repository = useAdminCatalogRepository()
+  const invalidate = useInvalidateCatalog()
+  return useMutation({
+    mutationFn: (id: number) => repository.deleteCategory(id),
     onSuccess: invalidate,
   })
 }

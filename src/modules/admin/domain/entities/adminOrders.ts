@@ -13,12 +13,6 @@ export interface AdminOrderCustomer {
   displayName: string
 }
 
-export interface AdminOrderWindow {
-  startDate: string
-  endDate: string
-  note: string
-}
-
 export interface AdminOrderItem {
   id: number
   name: string
@@ -38,16 +32,27 @@ export interface AdminOrderSummary {
   itemNames: string[]
   createdAt: string
   customer: AdminOrderCustomer
-  window: AdminOrderWindow | null
+  deliveryFrom: string | null
+  deliveryTo: string | null
+}
+
+export interface AdminOrderDesign {
+  id: number
+  name: string
+  beadNames: string[]
+  totalPrice: number
 }
 
 export interface AdminOrderDetail extends AdminOrderSummary {
+  design: AdminOrderDesign | null
   items: AdminOrderItem[]
   fullName: string
   phone: string
   street: string
   city: string
   postalCode: string
+  deliveryLatitude: number | null
+  deliveryLongitude: number | null
   notes: string
   paymentMethod: 'cash_on_delivery'
   stockCommitted: boolean
@@ -60,23 +65,9 @@ export interface AdminOrderQuery {
   page?: number
 }
 
-export interface AdminWindow {
-  id: number
-  startDate: string
-  endDate: string
-  capacity: number | null
-  remaining: number | null
-  ordersCount: number
-  isActive: boolean
-  note: string
-}
-
-export interface AdminWindowInput {
-  startDate: string
-  endDate: string
-  capacity: number | null
-  isActive: boolean
-  note: string
+export interface AdminDeliveryInput {
+  deliveryFrom: string | null
+  deliveryTo: string | null
 }
 
 export interface Paginated<T> {

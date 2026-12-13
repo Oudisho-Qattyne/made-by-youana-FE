@@ -9,20 +9,21 @@ import { ErrorState } from '@core/presentation/ui/state/ErrorState'
 import { Skeleton } from '@core/presentation/ui/state/Skeleton'
 import { cn } from '@core/presentation/utils/cn'
 
-import type { BeadType } from '../../domain/entities/bead'
+import { categoryName } from '../../domain/entities/bead'
 import { PriceTag } from '../components/PriceTag'
 import { StockBadge } from '../components/StockBadge'
-import { useBeads } from '../hooks/useCatalog'
-
-const BEAD_TYPES: BeadType[] = ['round', 'faceted', 'oval', 'cube', 'star', 'heart']
+import { useBeads, useCategories } from '../hooks/useCatalog'
 
 export function BeadsPage() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const beads = useBeads()
-  const [filter, setFilter] = useState<BeadType | 'all'>('all')
+  const categories = useCategories()
+  const [filter, setFilter] = useState<string>('all')
 
   const visible = (beads.data ?? []).filter(
-    (bead) => filter === 'all' || bead.beadType === filter,
+    (bead) =>
+      filter === 'all' ||
+      bead.categories.some((category) => category.slug === filter),
   )
 
   return (
@@ -39,23 +40,37 @@ export function BeadsPage() {
         </p>
       </header>
 
-      <div className="mt-6 flex flex-wrap gap-2">
-        {(['all', ...BEAD_TYPES] as const).map((type) => (
+      {(categories.data ?? []).length > 0 ? (
+        <div className="mt-6 flex flex-wrap gap-2">
           <button
-            key={type}
             type="button"
-            onClick={() => setFilter(type)}
+            onClick={() => setFilter('all')}
             className={cn(
               'rounded-full border px-3 py-1.5 text-xs font-medium transition',
-              filter === type
+              filter === 'all'
                 ? 'border-primary bg-primary text-primary-foreground'
                 : 'border-border bg-surface text-muted-foreground hover:text-foreground',
             )}
           >
-            {type === 'all' ? t('catalog.type.all') : t(`catalog.type.${type}`)}
+            {t('catalog.type.all')}
           </button>
-        ))}
-      </div>
+          {(categories.data ?? []).map((category) => (
+            <button
+              key={category.id}
+              type="button"
+              onClick={() => setFilter(category.slug)}
+              className={cn(
+                'rounded-full border px-3 py-1.5 text-xs font-medium transition',
+                filter === category.slug
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border bg-surface text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {categoryName(category, language)}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <div className="mt-6">
         {beads.isPending ? (
@@ -98,9 +113,9 @@ export function BeadsPage() {
                 {bead.image ? (
                   <img
                     src={bead.image}
-                    alt=""
+                    alt={bead.name}
                     loading="lazy"
-                    className="size-16 shrink-0 rounded-full border border-border object-cover"
+                    className="size-16 shrink-0 object-contain"
                   />
                 ) : (
                   <span
@@ -119,8 +134,13 @@ export function BeadsPage() {
                     {bead.name}
                   </h2>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    {t(`catalog.type.${bead.beadType}`)} · {bead.sizeMm} mm ·{' '}
-                    <span className="font-mono">{bead.colorHex}</span>
+                    {bead.categories.length > 0
+                      ? bead.categories
+                          .map((category) => categoryName(category, language))
+                          .join(' · ')
+                      : t('catalog.type.all')}
+                    {' · '}
+                    {bead.sizeMm} mm
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <PriceTag amount={bead.price} className="text-base" />

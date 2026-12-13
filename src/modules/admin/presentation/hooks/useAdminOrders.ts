@@ -4,9 +4,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '@core/infrastructure/api'
 
 import type {
+  AdminDeliveryInput,
   AdminOrderQuery,
   AdminOrderStatus,
-  AdminWindowInput,
 } from '../../domain/entities/adminOrders'
 import { createAdminOrdersRepository } from '../../infrastructure/repositories/adminOrdersRepository'
 
@@ -19,7 +19,6 @@ function useInvalidateOrders() {
   return () => {
     void queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] })
     void queryClient.invalidateQueries({ queryKey: ['admin', 'order'] })
-    void queryClient.invalidateQueries({ queryKey: ['admin', 'windows'] })
     void queryClient.invalidateQueries({ queryKey: ['orders'] })
     // Confirming or cancelling moves bracelet stock, so the storefront is stale.
     void queryClient.invalidateQueries({ queryKey: ['catalog'] })
@@ -53,38 +52,17 @@ export function useChangeOrderStatus() {
   })
 }
 
-export function useAdminWindows() {
-  const repository = useAdminOrdersRepository()
-  return useQuery({
-    queryKey: ['admin', 'windows'],
-    queryFn: () => repository.listWindows(),
-  })
-}
-
-export function useCreateWindow() {
+export function useSetOrderDelivery() {
   const repository = useAdminOrdersRepository()
   const invalidate = useInvalidateOrders()
   return useMutation({
-    mutationFn: (input: AdminWindowInput) => repository.createWindow(input),
-    onSuccess: invalidate,
-  })
-}
-
-export function useUpdateWindow() {
-  const repository = useAdminOrdersRepository()
-  const invalidate = useInvalidateOrders()
-  return useMutation({
-    mutationFn: ({ id, input }: { id: number; input: AdminWindowInput }) =>
-      repository.updateWindow(id, input),
-    onSuccess: invalidate,
-  })
-}
-
-export function useDeleteWindow() {
-  const repository = useAdminOrdersRepository()
-  const invalidate = useInvalidateOrders()
-  return useMutation({
-    mutationFn: (id: number) => repository.deleteWindow(id),
+    mutationFn: ({
+      number,
+      input,
+    }: {
+      number: string
+      input: AdminDeliveryInput
+    }) => repository.setDelivery(number, input),
     onSuccess: invalidate,
   })
 }

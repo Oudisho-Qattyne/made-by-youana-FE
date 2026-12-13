@@ -19,8 +19,16 @@ interface ApiSite {
   default_locale: AdminSiteLocale
   delivery_fee: string
   currency: string
+  designer_base_price: string
+  designer_min_beads: number
+  designer_max_beads: number
   announcement: string
   is_maintenance: boolean
+  compress_media: boolean
+  image_max_width: number
+  image_quality: number
+  video_max_height: number
+  video_bitrate_kbps: number
 }
 
 function mapSite(api: ApiSite): AdminSiteSettings {
@@ -36,8 +44,16 @@ function mapSite(api: ApiSite): AdminSiteSettings {
     defaultLocale: api.default_locale,
     deliveryFee: Number.parseFloat(api.delivery_fee) || 0,
     currency: api.currency,
+    designerBasePrice: Number.parseFloat(api.designer_base_price) || 0,
+    designerMinBeads: api.designer_min_beads ?? 8,
+    designerMaxBeads: api.designer_max_beads ?? 24,
     announcement: api.announcement,
     isMaintenance: api.is_maintenance,
+    compressMedia: api.compress_media ?? true,
+    imageMaxWidth: api.image_max_width ?? 1600,
+    imageQuality: api.image_quality ?? 80,
+    videoMaxHeight: api.video_max_height ?? 720,
+    videoBitrateKbps: api.video_bitrate_kbps ?? 2000,
   }
 }
 
@@ -52,8 +68,16 @@ function toForm(input: AdminSiteInput): FormData {
   form.append('default_locale', input.defaultLocale)
   form.append('delivery_fee', input.deliveryFee)
   form.append('currency', input.currency.toUpperCase())
+  form.append('designer_base_price', input.designerBasePrice)
+  form.append('designer_min_beads', String(input.designerMinBeads))
+  form.append('designer_max_beads', String(input.designerMaxBeads))
   form.append('announcement', input.announcement)
   form.append('is_maintenance', input.isMaintenance ? 'true' : 'false')
+  form.append('compress_media', input.compressMedia ? 'true' : 'false')
+  form.append('image_max_width', String(input.imageMaxWidth))
+  form.append('image_quality', String(input.imageQuality))
+  form.append('video_max_height', String(input.videoMaxHeight))
+  form.append('video_bitrate_kbps', String(input.videoBitrateKbps))
   if (input.logoFile) form.append('logo', input.logoFile)
   if (input.splashFile) form.append('splash_video', input.splashFile)
   return form

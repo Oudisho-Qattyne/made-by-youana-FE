@@ -1,16 +1,29 @@
-/** Mirrors the catalog's bead types locally — modules never import siblings. */
-export type AdminBeadType =
-  | 'round'
-  | 'faceted'
-  | 'oval'
-  | 'cube'
-  | 'star'
-  | 'heart'
+export type AdminCategoryLanguage = 'en' | 'ar' | 'nl'
+
+export interface AdminCategory {
+  id: number
+  slug: string
+  image: string | null
+  position: number
+  names: Record<AdminCategoryLanguage, string>
+  name: string
+  isActive: boolean
+  beadsCount: number
+}
+
+export interface AdminCategoryInput {
+  nameEn: string
+  nameAr: string
+  nameNl: string
+  position: number
+  isActive: boolean
+  imageFile: File | null
+}
 
 export interface AdminBead {
   id: number
   name: string
-  beadType: AdminBeadType
+  categories: AdminCategory[]
   colorHex: string
   sizeMm: number
   price: number
@@ -21,7 +34,7 @@ export interface AdminBead {
 
 export interface AdminBeadInput {
   name: string
-  beadType: AdminBeadType
+  categoryIds: number[]
   colorHex: string
   sizeMm: number
   price: string

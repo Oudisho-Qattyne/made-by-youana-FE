@@ -1,7 +1,7 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Banknote, CheckCircle2, MapPin, Truck } from 'lucide-react'
 
-import { formatDate, formatDateTime } from '@core/domain/date'
+import { formatDateTime } from '@core/domain/date'
 import { formatMoney } from '@core/domain/money'
 import { isApiError } from '@core/infrastructure/api'
 import { useLanguage } from '@core/infrastructure/i18n'
@@ -173,24 +173,36 @@ export function OrderDetailPage() {
               <br />
               {data.postalCode} {data.city}
             </p>
+            {data.deliveryLatitude !== null &&
+            data.deliveryLongitude !== null ? (
+              <a
+                href={`https://www.openstreetmap.org/?mlat=${data.deliveryLatitude}&mlon=${data.deliveryLongitude}#map=17/${data.deliveryLatitude}/${data.deliveryLongitude}`}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 inline-block text-xs font-medium text-primary underline-offset-4 hover:underline"
+              >
+                {t('orders.detail.openInMaps')}
+              </a>
+            ) : null}
           </section>
 
           <section className="rounded-[var(--radius-card)] border border-border bg-surface p-5 shadow-sm">
             <h2 className="flex items-center gap-2 font-display text-lg text-foreground">
               <Truck aria-hidden className="size-4 text-primary" />
-              {t('orders.detail.window')}
+              {t('orders.detail.deliveryTime')}
             </h2>
-            <p className="mt-2 text-sm text-foreground">
-              {data.window
-                ? `${formatDate(data.window.startDate, language)} — ${formatDate(
-                    data.window.endDate,
-                    language,
-                  )}`
-                : '—'}
-            </p>
-            {data.window?.note ? (
-              <p className="mt-1 text-xs text-muted-foreground">{data.window.note}</p>
-            ) : null}
+            {data.deliveryFrom && data.deliveryTo ? (
+              <p className="mt-2 text-sm text-foreground">
+                {t('orders.detail.deliveryRange', {
+                  from: formatDateTime(data.deliveryFrom, language),
+                  to: formatDateTime(data.deliveryTo, language),
+                })}
+              </p>
+            ) : (
+              <p className="mt-2 text-sm text-muted-foreground">
+                {t('orders.detail.deliveryPending')}
+              </p>
+            )}
           </section>
 
           {data.notes ? (

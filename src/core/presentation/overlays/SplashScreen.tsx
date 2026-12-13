@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Play, Volume2, VolumeX } from 'lucide-react'
 
 import { useLanguage } from '../../infrastructure/i18n'
 import { useSite } from '../../infrastructure/site'
@@ -14,13 +15,16 @@ function markSeen() {
 }
 
 /**
- * The branding video, once. Reduced-motion users and returning visitors never
- * see it, and a broken file dismisses itself instead of covering the shop.
+ * The branding video, once, with sound. Browsers block autoplay with sound, so
+ * a visitor who gets blocked sees a "play with sound" button. Reduced-motion
+ * users never see it, and a broken file dismisses itself.
  */
 export function SplashScreen() {
   const { t } = useLanguage()
   const { settings } = useSite()
   const [visible, setVisible] = useState(false)
+  const [blocked, setBlocked] = useState(false)
+  const [muted, setMuted] = useState(false)
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const skipRef = useRef<HTMLButtonElement | null>(null)
 
@@ -43,10 +47,12 @@ export function SplashScreen() {
 
   useEffect(() => {
     if (!visible) return
+    const video = videoRef.current
+    if (video) {
+      void video.play().catch(() => setBlocked(true))
+    }
     skipRef.current?.focus()
-    // Mark it after a moment, not during the first effect pass: StrictMode
-    // remounts effects in development and would otherwise hide the video.
-    const seenTimer = window.setTimeout(markSeen, 1500)
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') close()
     }
@@ -55,11 +61,21 @@ export function SplashScreen() {
     document.body.style.overflow = 'hidden'
 
     return () => {
-      window.clearTimeout(seenTimer)
       document.removeEventListener('keydown', onKeyDown)
       document.body.style.overflow = previousOverflow
     }
   }, [visible])
+
+  const playWithSound = () => {
+    const video = videoRef.current
+    if (!video) return
+    setMuted(false)
+    video.muted = false
+    video
+      .play()
+      .then(() => setBlocked(false))
+      .catch(() => setBlocked(true))
+  }
 
   if (!visible || !settings.splashVideo) return null
 
@@ -73,24 +89,59 @@ export function SplashScreen() {
       <video
         ref={videoRef}
         src={settings.splashVideo}
-        muted
+        muted={muted}
         autoPlay
-        loop
         playsInline
         preload="auto"
         aria-hidden
+        onPlaying={() => setBlocked(false)}
+        onEnded={close}
         onError={() => setVisible(false)}
         className="max-h-dvh w-full max-w-6xl object-contain"
       />
 
-      <button
-        ref={skipRef}
-        type="button"
-        onClick={close}
-        className="absolute end-4 top-4 rounded-full border border-border bg-surface/90 px-4 py-2 text-sm font-medium text-foreground shadow-sm backdrop-blur transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        {t('splash.skip')}
-      </button>
+      {blocked ? (
+        <button
+          type="button"
+          onClick={playWithSound}
+          className="absolute inset-0 grid place-items-center bg-foreground/35 text-primary-foreground backdrop-blur-[2px] transition"
+        >
+          <span className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-medium shadow-lg">
+            <Play aria-hidden className="size-4" />
+            {t('splash.play')}
+          </span>
+        </button>
+      ) : null}
+
+      <div className="absolute end-4 top-4 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            const video = videoRef.current
+            const next = !muted
+            setMuted(next)
+            if (video) video.muted = next
+          }}
+          aria-label={muted ? t('splash.soundOn') : t('splash.soundOff')}
+          title={muted ? t('splash.soundOn') : t('splash.soundOff')}
+          className="grid size-10 place-items-center rounded-full border border-border bg-surface/90 text-foreground shadow-sm backdrop-blur transition hover:bg-surface"
+        >
+          {muted ? (
+            <VolumeX aria-hidden className="size-4" />
+          ) : (
+            <Volume2 aria-hidden className="size-4" />
+          )}
+        </button>
+
+        <button
+          ref={skipRef}
+          type="button"
+          onClick={close}
+          className="rounded-full border border-border bg-surface/90 px-4 py-2 text-sm font-medium text-foreground shadow-sm backdrop-blur transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          {t('splash.skip')}
+        </button>
+      </div>
     </div>
   )
 }

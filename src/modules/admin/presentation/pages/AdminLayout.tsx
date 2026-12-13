@@ -5,9 +5,12 @@ import { cn } from '@core/presentation/utils/cn'
 
 const TABS = [
   { to: '/admin', label: 'admin.nav.beads', end: true },
+  { to: '/admin/categories', label: 'admin.nav.categories', end: false },
   { to: '/admin/bracelets', label: 'admin.nav.bracelets', end: false },
+  { to: '/admin/feed', label: 'admin.nav.feed', end: false },
+  { to: '/admin/chat', label: 'admin.nav.chat', end: false },
+  { to: '/admin/customers', label: 'admin.nav.customers', end: false },
   { to: '/admin/orders', label: 'admin.nav.orders', end: false },
-  { to: '/admin/windows', label: 'admin.nav.windows', end: false },
   { to: '/admin/settings', label: 'admin.nav.settings', end: false },
 ] as const
 

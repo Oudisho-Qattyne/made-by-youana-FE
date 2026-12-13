@@ -33,44 +33,44 @@
   }
 }
 
-/* Light — warm paper, iron-gall ink, terracotta fired clay. */
+/* Light — cream paper, plum ink, rose pink and soft gold (brand logo). */
 :root {
   color-scheme: light;
-  --background: #fbf7f2;
+  --background: #fdf8f3;
   --surface: #ffffff;
-  --surface-muted: #f4ece2;
-  --foreground: #2a211c;
-  --muted-foreground: #7c6b5e;
-  --border: #e7d9c9;
-  --primary: #a3502f;
-  --primary-foreground: #fff8f1;
-  --primary-soft: #f3ded1;
-  --accent: #647a58;
-  --accent-foreground: #f7faf2;
-  --danger: #ad2b21;
-  --danger-soft: #fbe7e4;
-  --success: #3f6b46;
-  --ring: #a3502f;
+  --surface-muted: #faeef0;
+  --foreground: #3f2a30;
+  --muted-foreground: #8b7079;
+  --border: #f0dbdf;
+  --primary: #c96a81;
+  --primary-foreground: #fff8f5;
+  --primary-soft: #fbe4e8;
+  --accent: #a97f3b;
+  --accent-foreground: #fff8ee;
+  --danger: #b23a3a;
+  --danger-soft: #fce8e6;
+  --success: #4f7550;
+  --ring: #c96a81;
 }
 
-/* Dark — night market, brass light. */
+/* Dark — plum night, warm rose light. */
 .dark {
   color-scheme: dark;
-  --background: #171210;
-  --surface: #211a16;
-  --surface-muted: #2b221c;
-  --foreground: #f3eae0;
-  --muted-foreground: #ab9a8b;
-  --border: #3b2f27;
-  --primary: #e0996d;
-  --primary-foreground: #241610;
-  --primary-soft: #3a2a20;
-  --accent: #a3b78d;
-  --accent-foreground: #182014;
-  --danger: #f08479;
-  --danger-soft: #3d211d;
-  --success: #8fbf94;
-  --ring: #e0996d;
+  --background: #1b1416;
+  --surface: #241a1d;
+  --surface-muted: #2f2327;
+  --foreground: #f7ebec;
+  --muted-foreground: #b6a0a6;
+  --border: #3d2e33;
+  --primary: #efa3b3;
+  --primary-foreground: #2a161b;
+  --primary-soft: #3a272d;
+  --accent: #dcc08d;
+  --accent-foreground: #2a1f10;
+  --danger: #f0908c;
+  --danger-soft: #3d2220;
+  --success: #a3c29a;
+  --ring: #efa3b3;
 }
 
 @theme inline {

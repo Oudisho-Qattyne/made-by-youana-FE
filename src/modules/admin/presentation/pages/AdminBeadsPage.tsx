@@ -50,12 +50,37 @@ export function AdminBeadsPage() {
     : 1
 
   const columns: ColumnDef<AdminBead>[] = [
+    {
+      key: 'image',
+      label: t('admin.table.image'),
+      width: 80,
+      render: (row) =>
+        row.image ? (
+          <img
+            src={row.image}
+            alt=""
+            loading="lazy"
+            className="size-10 object-contain"
+          />
+        ) : (
+          <span
+            aria-hidden
+            className="block size-10 rounded-full ring-1 ring-black/10 dark:ring-white/15"
+            style={{ backgroundColor: row.colorHex }}
+          />
+        ),
+    },
     { key: 'name', label: t('admin.table.name'), width: 220 },
     {
-      key: 'beadType',
+      key: 'categories',
       label: t('admin.table.type'),
-      width: 120,
-      render: (row) => t(`catalog.type.${row.beadType}`),
+      width: 180,
+      render: (row) =>
+        row.categories.length > 0
+          ? row.categories
+              .map((category) => category.names[language] || category.name)
+              .join(', ')
+          : '—',
     },
     {
       key: 'colorHex',

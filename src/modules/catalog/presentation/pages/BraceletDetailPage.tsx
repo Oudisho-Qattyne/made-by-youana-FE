@@ -11,6 +11,7 @@ import { ErrorState } from '@core/presentation/ui/state/ErrorState'
 import { Skeleton } from '@core/presentation/ui/state/Skeleton'
 import { cn } from '@core/presentation/utils/cn'
 
+import { categoryName } from '../../domain/entities/bead'
 import { BraceletArtwork } from '../components/BraceletArtwork'
 import { PriceTag } from '../components/PriceTag'
 import { StockBadge } from '../components/StockBadge'
@@ -32,7 +33,7 @@ function DetailSkeleton() {
 }
 
 export function BraceletDetailPage() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const { slug } = useParams<{ slug: string }>()
   const bracelet = useBracelet(slug)
   const [activeImage, setActiveImage] = useState(0)
@@ -187,7 +188,14 @@ export function BraceletDetailPage() {
                         {entry.bead.name}
                       </p>
                       <p className="text-[11px] text-muted-foreground">
-                        {t(`catalog.type.${entry.bead.beadType}`)} ·{' '}
+                        {entry.bead.categories.length > 0
+                          ? entry.bead.categories
+                              .map((category) =>
+                                categoryName(category, language),
+                              )
+                              .join(' · ')
+                          : t('catalog.type.all')}
+                        {' · '}
                         {entry.bead.sizeMm} mm
                       </p>
                     </div>

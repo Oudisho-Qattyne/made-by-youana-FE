@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-import { formatDate } from '@core/domain/date'
+import { formatDate, formatDateTime } from '@core/domain/date'
 import { formatMoney } from '@core/domain/money'
 import { useLanguage } from '@core/infrastructure/i18n'
 import { ErrorState } from '@core/presentation/ui/state/ErrorState'
@@ -86,6 +86,24 @@ export function AdminOrdersPage() {
       label: t('admin.orders.columns.placed'),
       width: 130,
       render: (row) => formatDate(row.createdAt, language),
+    },
+    {
+      key: 'delivery',
+      label: t('admin.orders.delivery.title'),
+      width: 190,
+      render: (row) =>
+        row.deliveryFrom && row.deliveryTo ? (
+          <span className="text-xs">
+            {formatDateTime(row.deliveryFrom, language)}
+            <span className="block text-[11px] text-muted-foreground">
+              {formatDateTime(row.deliveryTo, language)}
+            </span>
+          </span>
+        ) : (
+          <span className="text-xs text-muted-foreground">
+            {t('orders.deliveryPending')}
+          </span>
+        ),
     },
     {
       key: 'status',

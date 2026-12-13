@@ -15,6 +15,8 @@ export interface Address {
   street: string
   city: string
   postalCode: string
+  latitude: number | null
+  longitude: number | null
   notes: string
   isDefault: boolean
 }
@@ -26,23 +28,10 @@ export interface AddressInput {
   street: string
   city: string
   postalCode: string
+  latitude?: number | null
+  longitude?: number | null
   notes: string
   isDefault: boolean
-}
-
-export interface DeliveryWindowOption {
-  id: number
-  startDate: string
-  endDate: string
-  capacity: number | null
-  remaining: number | null
-  note: string
-}
-
-export interface WindowRange {
-  startDate: string
-  endDate: string
-  note: string
 }
 
 export interface CheckoutLine {
@@ -80,7 +69,8 @@ export interface OrderSummary {
   itemCount: number
   itemNames: string[]
   createdAt: string
-  window: WindowRange | null
+  deliveryFrom: string | null
+  deliveryTo: string | null
 }
 
 export interface OrderDetail extends OrderSummary {
@@ -90,12 +80,15 @@ export interface OrderDetail extends OrderSummary {
   street: string
   city: string
   postalCode: string
+  deliveryLatitude: number | null
+  deliveryLongitude: number | null
   notes: string
   paymentMethod: 'cash_on_delivery'
 }
 
 export interface PlaceOrderInput {
   addressId: number
-  windowId: number
   notes: string
+  /** A custom bracelet from the designer; the cart is then not used. */
+  designId?: number
 }

@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Banknote, MapPin, PackageCheck, Truck } from 'lucide-react'
 
-import { formatDate, formatDateTime } from '@core/domain/date'
+import { formatDateTime } from '@core/domain/date'
 import { formatMoney } from '@core/domain/money'
 import { isApiError } from '@core/infrastructure/api'
 import { useLanguage } from '@core/infrastructure/i18n'
@@ -15,7 +15,121 @@ import { Skeleton } from '@core/presentation/ui/state/Skeleton'
 
 import type { AdminOrderStatus } from '../../domain/entities/adminOrders'
 import { OrderStatusPill } from '../components/OrderStatusPill'
-import { useAdminOrder, useChangeOrderStatus } from '../hooks/useAdminOrders'
+import {
+  useAdminOrder,
+  useChangeOrderStatus,
+  useSetOrderDelivery,
+} from '../hooks/useAdminOrders'
+
+function toInputValue(iso: string | null): string {
+  if (!iso) return ''
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  const pad = (part: number) => String(part).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
+    date.getDate(),
+  )}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+function toIso(value: string): string | null {
+  return value ? new Date(value).toISOString() : null
+}
+
+function DeliveryCard({
+  number,
+  from,
+  to,
+}: {
+  number: string
+  from: string | null
+  to: string | null
+}) {
+  const { t } = useLanguage()
+  const toast = useToast()
+  const setDelivery = useSetOrderDelivery()
+  const [start, setStart] = useState(toInputValue(from))
+  const [end, setEnd] = useState(toInputValue(to))
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    setStart(toInputValue(from))
+    setEnd(toInputValue(to))
+  }, [from, to])
+
+  const save = async (clear = false) => {
+    setError(null)
+    try {
+      await setDelivery.mutateAsync({
+        number,
+        input: clear
+          ? { deliveryFrom: null, deliveryTo: null }
+          : { deliveryFrom: toIso(start), deliveryTo: toIso(end) },
+      })
+      toast.success(t('admin.orders.delivery.saved'))
+    } catch (saveError) {
+      setError(
+        isApiError(saveError) && saveError.isValidationError
+          ? (Object.values(saveError.fieldErrors)[0]?.[0] ??
+            t('admin.orders.delivery.error'))
+          : t('admin.orders.delivery.error'),
+      )
+    }
+  }
+
+  return (
+    <section className="rounded-[var(--radius-card)] border border-border bg-surface p-5 shadow-sm">
+      <h3 className="flex items-center gap-2 font-display text-lg text-foreground">
+        <Truck aria-hidden className="size-4 text-primary" />
+        {t('admin.orders.delivery.title')}
+      </h3>
+      <p className="mt-0.5 text-xs text-muted-foreground">
+        {t('admin.orders.delivery.help')}
+      </p>
+
+      <div className="mt-3 space-y-2">
+        <label className="block text-xs font-medium text-foreground">
+          {t('admin.orders.delivery.from')}
+          <input
+            type="datetime-local"
+            value={start}
+            onChange={(event) => setStart(event.target.value)}
+            className="mt-1 h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
+          />
+        </label>
+        <label className="block text-xs font-medium text-foreground">
+          {t('admin.orders.delivery.to')}
+          <input
+            type="datetime-local"
+            value={end}
+            onChange={(event) => setEnd(event.target.value)}
+            className="mt-1 h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
+          />
+        </label>
+      </div>
+
+      {error ? <p className="mt-2 text-xs text-danger">{error}</p> : null}
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          loading={setDelivery.isPending}
+          disabled={!start || !end}
+          onClick={() => void save(false)}
+        >
+          {t('admin.orders.delivery.save')}
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={setDelivery.isPending || (!from && !to)}
+          onClick={() => void save(true)}
+        >
+          {t('admin.orders.delivery.clear')}
+        </Button>
+      </div>
+    </section>
+  )
+}
 
 export function AdminOrderDetailPage() {
   const { t, language } = useLanguage()
@@ -164,6 +278,21 @@ export function AdminOrderDetailPage() {
             ))}
           </ul>
 
+          {data.design ? (
+            <div className="mt-3 rounded-xl border border-primary/25 bg-primary-soft/40 px-3 py-2 text-sm">
+              <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                {t('admin.orders.detail.design')}
+              </p>
+              <p className="mt-1 font-medium text-foreground">{data.design.name}</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                {data.design.beadNames.join(' · ')}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t('admin.orders.detail.designHelp')}
+              </p>
+            </div>
+          ) : null}
+
           <dl className="mt-3 space-y-1.5 border-t border-border pt-3 text-sm">
             <div className="flex justify-between">
               <dt className="text-muted-foreground">
@@ -226,23 +355,11 @@ export function AdminOrderDetailPage() {
             </p>
           </section>
 
-          <section className="rounded-[var(--radius-card)] border border-border bg-surface p-5 shadow-sm">
-            <h3 className="flex items-center gap-2 font-display text-lg text-foreground">
-              <Truck aria-hidden className="size-4 text-primary" />
-              {t('admin.orders.detail.window')}
-            </h3>
-            <p className="mt-2 text-sm text-foreground">
-              {data.window
-                ? `${formatDate(data.window.startDate, language)} — ${formatDate(
-                    data.window.endDate,
-                    language,
-                  )}`
-                : '—'}
-            </p>
-            {data.window?.note ? (
-              <p className="mt-1 text-xs text-muted-foreground">{data.window.note}</p>
-            ) : null}
-          </section>
+          <DeliveryCard
+            number={data.number}
+            from={data.deliveryFrom}
+            to={data.deliveryTo}
+          />
 
           <section className="rounded-[var(--radius-card)] border border-border bg-surface p-5 text-xs text-muted-foreground shadow-sm">
             {t('admin.orders.detail.payment')}

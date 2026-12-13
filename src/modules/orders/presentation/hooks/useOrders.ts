@@ -20,6 +20,15 @@ export function useCheckoutCart(enabled = true) {
   })
 }
 
+export function useCustomDesign(id: number | undefined) {
+  const repository = useOrdersRepository()
+  return useQuery({
+    queryKey: ['orders', 'design-quote', id],
+    queryFn: () => repository.designQuote(id as number),
+    enabled: Boolean(id),
+  })
+}
+
 export function useAddresses() {
   const repository = useOrdersRepository()
   return useQuery({
@@ -39,14 +48,6 @@ export function useCreateAddress() {
         Array.isArray(current) ? [...current, address] : [address],
       )
     },
-  })
-}
-
-export function useDeliveryWindows() {
-  const repository = useOrdersRepository()
-  return useQuery({
-    queryKey: ['orders', 'windows'],
-    queryFn: () => repository.windows(),
   })
 }
 

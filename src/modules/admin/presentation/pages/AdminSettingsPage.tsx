@@ -15,6 +15,12 @@ import { useAdminSiteSettings, useUpdateAdminSite } from '../hooks/useAdminSite'
 import { createSiteFormSchema } from '../schemas/adminSiteSchemas'
 import type { SiteFormValues } from '../schemas/adminSiteSchemas'
 
+const PRESETS = [
+  { key: 'light', label: 'admin.site.preset.light', width: 2000, quality: 88, height: 1080, bitrate: 4000 },
+  { key: 'balanced', label: 'admin.site.preset.balanced', width: 1600, quality: 80, height: 720, bitrate: 2000 },
+  { key: 'strong', label: 'admin.site.preset.strong', width: 1200, quality: 70, height: 480, bitrate: 1000 },
+] as const
+
 export function AdminSettingsPage() {
   const { t } = useLanguage()
   const toast = useToast()
@@ -82,10 +88,120 @@ export function AdminSettingsPage() {
         hint: t('admin.site.fields.currencyHint'),
       },
       {
+        name: 'designerBasePrice',
+        label: t('admin.site.fields.designerBase'),
+        hint: t('admin.site.fields.designerBaseHint'),
+        type: 'number',
+        step: 0.01,
+        min: 0,
+      },
+      {
+        name: 'designerMinBeads',
+        label: t('admin.site.fields.designerMin'),
+        type: 'number',
+        step: 1,
+        min: 1,
+        max: 60,
+      },
+      {
+        name: 'designerMaxBeads',
+        label: t('admin.site.fields.designerMax'),
+        type: 'number',
+        step: 1,
+        min: 1,
+        max: 120,
+      },
+      {
         name: 'isMaintenance',
         label: t('admin.site.fields.maintenance'),
         hint: t('admin.site.fields.maintenanceHint'),
         type: 'toggle',
+      },
+      {
+        name: 'compressMedia',
+        label: t('admin.site.fields.compress'),
+        render: (methods) => {
+          const applyPreset = (preset: (typeof PRESETS)[number]) => {
+            methods.setValue('imageMaxWidth', preset.width, { shouldValidate: true })
+            methods.setValue('imageQuality', preset.quality, { shouldValidate: true })
+            methods.setValue('videoMaxHeight', preset.height, { shouldValidate: true })
+            methods.setValue('videoBitrateKbps', preset.bitrate, {
+              shouldValidate: true,
+            })
+          }
+          return (
+            <div className="w-full rounded-2xl border border-border bg-surface-muted/40 p-4">
+              <label className="flex items-center gap-2 text-sm font-medium text-foreground">
+                <input
+                  type="checkbox"
+                  checked={methods.watch('compressMedia')}
+                  onChange={(event) =>
+                    methods.setValue('compressMedia', event.target.checked, {
+                      shouldValidate: true,
+                    })
+                  }
+                  className="size-4 accent-[var(--color-primary)]"
+                />
+                {t('admin.site.fields.compress')}
+              </label>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t('admin.site.fields.compressHint')}
+              </p>
+              <p className="mt-3 text-xs font-medium text-foreground">
+                {t('admin.site.preset.title')}
+              </p>
+              <div className="mt-1.5 flex flex-wrap gap-2">
+                {PRESETS.map((preset) => (
+                  <button
+                    key={preset.key}
+                    type="button"
+                    onClick={() => applyPreset(preset)}
+                    className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground hover:border-primary"
+                  >
+                    {t(preset.label)}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                {t('admin.site.preset.help')}
+              </p>
+            </div>
+          )
+        },
+      },
+      {
+        name: 'imageMaxWidth',
+        label: t('admin.site.fields.imageMaxWidth'),
+        hint: t('admin.site.fields.imageMaxWidthHint'),
+        type: 'number',
+        step: 100,
+        min: 400,
+        max: 4000,
+      },
+      {
+        name: 'imageQuality',
+        label: t('admin.site.fields.imageQuality'),
+        type: 'number',
+        step: 1,
+        min: 40,
+        max: 95,
+      },
+      {
+        name: 'videoMaxHeight',
+        label: t('admin.site.fields.videoHeight'),
+        type: 'select',
+        options: [360, 480, 720, 1080].map((value) => ({
+          value: String(value),
+          label: `${value}p`,
+        })),
+      },
+      {
+        name: 'videoBitrateKbps',
+        label: t('admin.site.fields.videoBitrate'),
+        type: 'number',
+        step: 100,
+        min: 500,
+        max: 8000,
       },
     ],
     [t],
@@ -121,8 +237,16 @@ export function AdminSettingsPage() {
     defaultLocale: data.defaultLocale,
     deliveryFee: data.deliveryFee,
     currency: data.currency,
+    designerBasePrice: data.designerBasePrice,
+    designerMinBeads: data.designerMinBeads,
+    designerMaxBeads: data.designerMaxBeads,
     announcement: data.announcement,
     isMaintenance: data.isMaintenance,
+    compressMedia: data.compressMedia,
+    imageMaxWidth: data.imageMaxWidth,
+    imageQuality: data.imageQuality,
+    videoMaxHeight: data.videoMaxHeight,
+    videoBitrateKbps: data.videoBitrateKbps,
     logoFile: null,
     splashFile: null,
   }
@@ -139,8 +263,16 @@ export function AdminSettingsPage() {
       defaultLocale: values.defaultLocale,
       deliveryFee: values.deliveryFee.toFixed(2),
       currency: values.currency.toUpperCase(),
+      designerBasePrice: values.designerBasePrice.toFixed(2),
+      designerMinBeads: values.designerMinBeads,
+      designerMaxBeads: values.designerMaxBeads,
       announcement: values.announcement.trim(),
       isMaintenance: values.isMaintenance,
+      compressMedia: values.compressMedia,
+      imageMaxWidth: values.imageMaxWidth,
+      imageQuality: values.imageQuality,
+      videoMaxHeight: values.videoMaxHeight,
+      videoBitrateKbps: values.videoBitrateKbps,
       logoFile: values.logoFile,
       splashFile: values.splashFile,
     }

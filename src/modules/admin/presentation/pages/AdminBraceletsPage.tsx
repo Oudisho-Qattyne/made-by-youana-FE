@@ -62,6 +62,22 @@ export function AdminBraceletsPage() {
 
   const columns: ColumnDef<AdminBraceletSummary>[] = [
     {
+      key: 'coverImage',
+      label: t('admin.table.image'),
+      width: 80,
+      render: (row) =>
+        row.coverImage ? (
+          <img
+            src={row.coverImage}
+            alt=""
+            loading="lazy"
+            className="size-10 rounded-md object-cover"
+          />
+        ) : (
+          '—'
+        ),
+    },
+    {
       key: 'name',
       label: t('admin.table.name'),
       width: 240,
